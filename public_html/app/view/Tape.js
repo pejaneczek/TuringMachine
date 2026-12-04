@@ -1,37 +1,28 @@
+/**
+ * The machine's tape: one button per symbol of the input.
+ */
 Ext.define("TM.view.Tape", {
     extend: "Ext.container.Container",
     alias: "widget.tm_container",
-    xtype: "tm_container",
-    /**
-     * Ilosc buttonów na taśmie
-     */
+
+    /** The input written on the tape, one cell per character. */
     tmValue: "",
+
+    layout: {
+        type: "hbox",
+        align: "stretch"
+    },
+
     initComponent: function() {
-        var Tape = this;
-
-        Tape.container = Ext.create({
-            xtype: "container",
-            layout: {
-                type: "hbox",
-                align: "stretch"
-            },
-            items: []
+        this.items = this.tmValue.split("").map(function(symbol) {
+            return {
+                xtype: "button",
+                text: symbol,
+                style: { backgroundColor: "blue" },
+                amISelected: false
+            };
         });
-        if (Tape.tmValue) {
-            for (var i = 0; i < Tape.tmValue.length; i++) {
-                var tapeBtn = Ext.create({
-                    xtype: "button",
-                    text: Tape.tmValue.charAt(i),
-                    style: {
-                        backgroundColor: "blue"
-                    },
-                    amISelected: false
-                });
-                Tape.container.insert(i, tapeBtn);
-            }
-        }
 
-        Tape.items = [Tape.container];
-        Tape.callParent(arguments);
+        this.callParent(arguments);
     }
 });

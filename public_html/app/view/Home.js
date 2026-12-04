@@ -1,77 +1,99 @@
+/**
+ * Main screen: the tape on top, the program table in the middle
+ * and the control menu on the right.
+ */
 Ext.define("TM.view.Home", {
     extend: "Ext.panel.Panel",
-    xtype: "layout-border",
+    alias: "widget.home",
     requires: [
         "Ext.layout.container.Border",
-        "Ext.layout.container.Fit",
         "TM.machines.Add",
         "TM.controller.StepController",
         "TM.view.Tape"
     ],
-    alias: "widget.home",
+
     plugins: "viewport",
     layout: "border",
-    width: "100%",
-    height: 400,
     bodyBorder: false,
     defaults: {
         collapsible: true,
         split: true,
         bodyPadding: 10
     },
-    viewModel: {},
-    licz: 0,
+
+    viewModel: {
+        data: {
+            nextStepDisabled: true
+        }
+    },
+
+    /** Index of the tape cell currently under the head. */
+    headPosition: 0,
+
     initComponent: function() {
-        var Home = this,
-            tmValues, viewModel = Home.getViewModel();
+        this.tapeContainer = Ext.create("Ext.container.Container");
 
-
-        viewModel.set("startButton", true);
-        viewModel.set("pauseButton", true);
-        viewModel.set("nextStepButton", true);
-        viewModel.set("resetButton", true);
-        viewModel.set("addButton", false);
-        viewModel.set("subButton", true);
-        viewModel.set("mulButton", true);
-        viewModel.set("divButton", true);
-
-        Home.tapeContainer = Ext.create({
-            xtype: "container",
-            items: []
+        this.firstValue = Ext.create("Ext.form.field.Text", {
+            fieldLabel: "Liczba 1",
+            maskRe: /[01]/
         });
 
-        Home.tapePanel = Ext.create({
+        this.secondValue = Ext.create("Ext.form.field.Text", {
+            fieldLabel: "Liczba 2",
+            maskRe: /[01]/
+        });
+
+        this.programStore = Ext.create("Ext.data.Store", {
+            fields: [
+                { name: "step", type: "int" },
+                { name: "position", type: "string" },
+                { name: "instruction", type: "string" },
+                { name: "goto", type: "string" }
+            ]
+        });
+
+        this.programGrid = Ext.create("Ext.grid.Panel", {
+            title: "Program maszyny Turinga",
+            region: "center",
+            collapsible: false,
+            margin: "5 0 0 0",
+            store: this.programStore,
+            columns: [
+                { text: "L.p.", dataIndex: "step", flex: 1 },
+                { text: "Pozycja", dataIndex: "position", flex: 2 },
+                { text: "Instrukcja", dataIndex: "instruction", flex: 5 },
+                { text: "Idź do", dataIndex: "goto", flex: 1 }
+            ]
+        });
+
+        this.items = [
+            this.createTapePanel(),
+            this.createMenuPanel(),
+            this.programGrid
+        ];
+
+        this.callParent(arguments);
+    },
+
+    createTapePanel: function() {
+        return {
             xtype: "panel",
             title: "Taśma",
             region: "north",
             height: 100,
-            width: "100%",
             layout: {
                 type: "hbox",
+                pack: "center",
                 align: "stretch"
             },
-            items: [{
-                xtype: "label",
-                flex: 1
-            }, Home.tapeContainer, {
-                xtype: "label",
-                flex: 1
-            }]
-        });
+            items: [this.tapeContainer]
+        };
+    },
 
-        Home.firstValue = Ext.create({
-            xtype: "textfield",
-            fieldLabel: "Liczba 1",
-            maskRe: /[0-1]/
-        });
+    createMenuPanel: function() {
+        var vbox = { type: "vbox", align: "stretch" };
 
-        Home.secondValue = Ext.create({
-            xtype: "textfield",
-            fieldLabel: "Liczba 2",
-            maskRe: /[0-1]/
-        });
-
-        Home.naviPanel = Ext.create({
+        return {
             xtype: "panel",
             title: "Menu",
             region: "east",
@@ -82,185 +104,80 @@ Ext.define("TM.view.Home", {
             maxWidth: 300,
             items: [{
                 xtype: "panel",
-                layout: {
-                    type: "vbox",
-                    align: "stretch"
-                },
-                items: [{
-                    xtype: "button",
-                    text: "Start",
-                    bind: {
-                        disabled: "{startButton}"
-                    }
-                }, {
-                    xtype: "button",
-                    text: "Pauza",
-                    bind: {
-                        disabled: "{pauseButton}"
-                    }
-                }, {
-                    xtype: "button",
-                    text: "Następny krok",
-                    bind: {
-                        disabled: "{nextStepButton}"
+                layout: vbox,
+                defaults: { xtype: "button" },
+                items: [
+                    { text: "Start", disabled: true },
+                    { text: "Pauza", disabled: true },
+                    {
+                        text: "Następny krok",
+                        bind: { disabled: "{nextStepDisabled}" },
+                        handler: this.onNextStep,
+                        scope: this
                     },
-                    handler: function() {
-                        var currentSelectedButton, licz, i;
-                        var itemsOfTapeContainer = Home.tapeContainer.getChildItemsToDisable();
-
-                        for ( i = 0; i < itemsOfTapeContainer.length; i++) {
-                            if (itemsOfTapeContainer[i].amISelected) {
-                                currentSelectedButton = itemsOfTapeContainer[i];
-                                licz = i;
-                                console.log(licz);
-                            } else {
-                                currentSelectedButton = itemsOfTapeContainer[0];
-                            }
-                        }
-                        Home.licz++;
-                        TM.controller.StepController.step(Home.progressPanel, Home.tapeContainer, /*currentSelectedButton*/itemsOfTapeContainer[Home.licz - 1], Home.licz);
-                    }
-                }, {
-                    xtype: "button",
-                    text: "Resetuj",
-                    bind: {
-                        disabled: "{resetButton}"
-                    }
-                }]
+                    { text: "Resetuj", disabled: true }
+                ]
             }, {
                 xtype: "label",
                 text: "Dane wejściowe"
             }, {
                 xtype: "panel",
-                layout: {
-                    type: "vbox",
-                    align: "stretch"
-                },
-                items: [Home.firstValue, Home.secondValue]
+                layout: vbox,
+                items: [this.firstValue, this.secondValue]
             }, {
                 xtype: "label",
                 text: "Wybierz program"
             }, {
                 xtype: "panel",
-                layout: {
-                    type: "vbox",
-                    align: "stretch"
-                },
-                items: [{
-                    xtype: "button",
-                    text: "Dodawanie",
-                    bind: {
-                        disabled: "{addButton}"
-                    },
-                    handler: function() {
-                        var addMachineProgram = TM.machines.Add.getProgram();
-                        Home.progressPanelStore.removeAll();
-                        if (!Home.firstValue.getValue() || !Home.secondValue.getValue()) {
-                            Ext.Msg.show({
-                                title: "Komunikat",
-                                message: "Proszę uzupełnić dane dane wejściowe.",
-                                icon: Ext.Msg.OK
-                            });
-                        } else {
-                            tmValues = "";
-                            tmValues = Home.firstValue.getValue() + " " + Home.secondValue.getValue();
-                            console.log(tmValues);
-                            Home.progressPanelStore.setProxy({
-                                type: "memory",
-                                data: addMachineProgram,
-                                reader: {
-                                    type: "json"
-                                }
-                            });
-                            Home.progressPanelStore.load();
-                            Home.progressPanel.setSelection(Home.progressPanelStore.data.items[1]);
-                            viewModel.set("tmValues", tmValues);
-                            viewModel.set("nextStepButton", false);
-                            Home.tapeContainer.removeAll();
-                            Home.tapeContainer.insert(1, Ext.create({
-                                xtype: "tm_container",
-                                tmValue: tmValues
-                            }));
-                            Home.tapeContainer.getChildItemsToDisable()[0].setStyle({
-                                background: "orange"
-                            });
-                            Home.tapeContainer.getChildItemsToDisable()[0].amISelected = true;
-                        }
-                    }
-                }, {
-                    xtype: "button",
-                    text: "Odejmowanie",
-                    bind: {
-                        disabled: "{subButton}"
-                    }
-                }, {
-                    xtype: "button",
-                    text: "Mnożenie",
-                    bind: {
-                        disabled: "{mulButton}"
-                    }
-                }, {
-                    xtype: "button",
-                    text: "Dzielenie",
-                    bind: {
-                        disabled: "{divButton}"
-                    }
-                }]
+                layout: vbox,
+                defaults: { xtype: "button" },
+                items: [
+                    { text: "Dodawanie", handler: this.onLoadAddProgram, scope: this },
+                    { text: "Odejmowanie", disabled: true },
+                    { text: "Mnożenie", disabled: true },
+                    { text: "Dzielenie", disabled: true }
+                ]
             }]
+        };
+    },
+
+    /** Loads the binary addition program and writes the input on the tape. */
+    onLoadAddProgram: function() {
+        var first = this.firstValue.getValue(),
+            second = this.secondValue.getValue();
+
+        if (!first || !second) {
+            Ext.Msg.show({
+                title: "Komunikat",
+                message: "Proszę uzupełnić dane wejściowe.",
+                icon: Ext.Msg.INFO,
+                buttons: Ext.Msg.OK
+            });
+            return;
+        }
+
+        this.programStore.loadData(TM.machines.Add.getProgram());
+        this.programGrid.setSelection(this.programStore.getAt(0));
+
+        this.tapeContainer.removeAll();
+        this.tapeContainer.add({
+            xtype: "tm_container",
+            tmValue: first + " " + second
         });
 
-        Home.progressPanelStore = new Ext.data.Store({
-            fields: [{
-                name: "step",
-                type: "int"
-            }, {
-                name: "position",
-                type: "string"
-            }, {
-                name: "instruction",
-                type: "string"
-            }, {
-                name: "goto",
-                type: "string"
-            }],
-            autoLoad: true,
-        });
+        this.headPosition = 0;
+        TM.controller.StepController.highlight(this.tapeContainer.getChildItemsToDisable()[0], true);
+        this.getViewModel().set("nextStepDisabled", false);
+    },
 
-        Home.progressPanel = Ext.create({
-            xtype: "grid",
-            title: "Program maszyny Turinga",
-            store: Home.progressPanelStore,
-            collapsible: false,
-            region: "center",
-            margin: "5 0 0 0",
-            flex: 10,
-            columns: [{
-                text: "",
-                flex: 0.1
-            }, {
-                text: "L.p.",
-                dataIndex: "step",
-                flex: 1
-            }, {
-                text: "Pozycja",
-                dataIndex: "position",
-                flex: 2
-            }, {
-                text: "Instrukcja",
-                flex: 5,
-                dataIndex: "instruction"
-            }, {
-                text: "Idź do",
-                flex: 1,
-                dataIndex: "goto"
-            }]
-        });
+    /** Moves the head one cell to the right. */
+    onNextStep: function() {
+        var moved = TM.controller.StepController.step(this.tapeContainer, this.headPosition + 1);
 
-        Home.items = [
-            Home.tapePanel,
-            Home.naviPanel,
-            Home.progressPanel
-        ];
-        this.callParent(arguments);
+        if (moved) {
+            this.headPosition++;
+        } else {
+            this.getViewModel().set("nextStepDisabled", true);
+        }
     }
 });

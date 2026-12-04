@@ -1,148 +1,49 @@
+/**
+ * Binary addition: adds two binary numbers written on the tape,
+ * separated by a blank (e.g. "101 11").
+ *
+ * Each rule reads: in state `position`, if the head reads the first symbol
+ * of `instruction`, write the second symbol, move the head (l/r/*)
+ * and go to state `goto`. "_" is a blank, "*" matches any symbol.
+ */
 Ext.define("TM.machines.Add", {
     singleton: true,
-    getProgram: function() {
-        var data = [{
-            step: 1,
-            position: "0",
-            instruction: "_ _ r",
-            goto: "1"
-        }, {
-            step: 2,
-            position: "0",
-            instruction: "* * r",
-            goto: "0"
-        }, {
-            step: 3,
-            position: "1",
-            instruction: "_ _ l",
-            goto: "2"
-        }, {
-            step: 4,
-            position: "1",
-            instruction: "* * r",
-            goto: "1"
-        }, {
-            step: 5,
-            position: "2",
-            instruction: "0 _ l",
-            goto: "3x"
-        }, {
-            step: 6,
-            position: "2",
-            instruction: "1 _ l",
-            goto: "3y"
-        }, {
-            step: 7,
-            position: "2",
-            instruction: "_ _ l",
-            goto: "7"
-        }, {
-            step: 8,
-            position: "3x",
-            instruction: "_ _ l",
-            goto: "4x"
-        }, {
-            step: 9,
-            position: "3x",
-            instruction: "* * l",
-            goto: "3x"
-        }, {
-            step: 10,
-            position: "3y",
-            instruction: "_ _ l",
-            goto: "4y"
-        }, {
-            step: 11,
-            position: "3y",
-            instruction: "* * l",
-            goto: "3y"
-        }, {
-            step: 12,
-            position: "4x",
-            instruction: "0 x r",
-            goto: "0"
-        }, {
-            step: 13,
-            position: "4x",
-            instruction: "1 y r",
-            goto: "0"
-        }, {
-            step: 14,
-            position: "4x",
-            instruction: "_ x r",
-            goto: "0"
-        }, {
-            step: 15,
-            position: "4x",
-            instruction: "* * l",
-            goto: "4x"
-        }, {
-            step: 16,
-            position: "4y",
-            instruction: "1 0 l",
-            goto: "4y"
-        }, {
-            step: 18,
-            position: "4y",
-            instruction: "_ 1 *",
-            goto: "5"
-        }, {
-            step: 19,
-            position: "4y",
-            instruction: "* * l",
-            goto: "4y"
-        }, {
-            step: 20,
-            position: "5",
-            instruction: "x x l",
-            goto: "6"
-        }, {
-            step: 21,
-            position: "5",
-            instruction: "y y l",
-            goto: "6"
-        }, {
-            step: 22,
-            position: "5",
-            instruction: "_ _ l",
-            goto: "6"
-        }, {
-            step: 23,
-            position: "5",
-            instruction: "* * r",
-            goto: "5"
-        }, {
-            step: 24,
-            position: "6",
-            instruction: "0 x r",
-            goto: "0"
-        }, {
-            step: 25,
-            position: "6",
-            instruction: "1 y r",
-            goto: "0"
-        }, {
-            step: 26,
-            position: "7",
-            instruction: "x 0 l",
-            goto: "7"
-        }, {
-            step: 27,
-            position: "7",
-            instruction: "y 1 l",
-            goto: "7"
-        }, {
-            step: 28,
-            position: "7",
-            instruction: " _ _ r",
-            goto: "halt"
-        }, {
-            step: 29,
-            position: "7",
-            instruction: "* * l",
-            goto: "7"
-        }];
 
-        return data;
+    rules: [
+        ["0", "_ _ r", "1"],
+        ["0", "* * r", "0"],
+        ["1", "_ _ l", "2"],
+        ["1", "* * r", "1"],
+        ["2", "0 _ l", "3x"],
+        ["2", "1 _ l", "3y"],
+        ["2", "_ _ l", "7"],
+        ["3x", "_ _ l", "4x"],
+        ["3x", "* * l", "3x"],
+        ["3y", "_ _ l", "4y"],
+        ["3y", "* * l", "3y"],
+        ["4x", "0 x r", "0"],
+        ["4x", "1 y r", "0"],
+        ["4x", "_ x r", "0"],
+        ["4x", "* * l", "4x"],
+        ["4y", "0 1 *", "5"],
+        ["4y", "1 0 l", "4y"],
+        ["4y", "_ 1 *", "5"],
+        ["4y", "* * l", "4y"],
+        ["5", "x x l", "6"],
+        ["5", "y y l", "6"],
+        ["5", "_ _ l", "6"],
+        ["5", "* * r", "5"],
+        ["6", "0 x r", "0"],
+        ["6", "1 y r", "0"],
+        ["7", "x 0 l", "7"],
+        ["7", "y 1 l", "7"],
+        ["7", "_ _ r", "halt"],
+        ["7", "* * l", "7"]
+    ],
+
+    getProgram: function() {
+        return this.rules.map(function(rule, i) {
+            return { step: i + 1, position: rule[0], instruction: rule[1], goto: rule[2] };
+        });
     }
 });

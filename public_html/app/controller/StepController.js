@@ -1,53 +1,31 @@
+/**
+ * Moves the machine's head one cell along the tape.
+ */
 Ext.define("TM.controller.StepController", {
     singleton: true,
-    step: function(grid, tape, currentSelectedButton, licz) {
-        var sNewState,
-            sNewSymbol,
-            nAction,
-            nLineNumber,
-            childItems = tape.getChildItemsToDisable(),
-            instruction,
-            nextInstruction,
-            tapeSymbol;
 
-        instruction = grid.getSelectionModel().getSelection()[0].data.instruction;
+    /**
+     * @param {Ext.container.Container} tape The container holding the tape cells.
+     * @param {Number} position Index of the cell the head moves to.
+     * @return {Boolean} false when the head is already past the last cell.
+     */
+    step: function(tape, position) {
+        var cells = tape.getChildItemsToDisable(),
+            current = cells[position - 1],
+            next = cells[position];
 
-        var dirtyTapePos = grid.getSelectionModel().getSelection()[0].id;
-        var tapePos = dirtyTapePos.replace(/extModel([0-9]+)-/, ""); // wartośc na tasmie
+        if (!next) {
+            return false;
+        }
 
-        var currentSymbol;
-        var nextSymbol;
-
-        var tape = Ext.ComponentQuery.query("widget.tm_container");
-
-        /*  Pobranie wartości z aktualnie zaznaczonego rekordu w gridzie  */
-        var currendSelectedRecord = grid.getSelectionModel().getSelection[0];
-        console.log(currendSelectedRecord);
-
-        /* Pobranie wartości aktualnie zaznaczonego buttona */
-        console.log(currentSelectedButton);
-
-        /* wykonanie operacji na aktualnie zaznaczonym buttonie  */
-
-        /* po wykonaniu operacji, jesli pozostal zmieniamy mu na standardowy kolor i usuwamy zaznaczenie */
-        currentSelectedButton.amISelected = false,
-            currentSelectedButton.setStyle({
-                background: "blue"
-            });
-
-
-        /* Pobranie wartości następnego button na ktorym bedą wykonywane operacje */
-        var nextSelectedButton = childItems[licz]
-        console.log(licz);
-        /* Ustawienie mu zaznaczenia oraz (kolor pomarańczowy) */
-
-        nextSelectedButton.amISelected = true;
-        nextSelectedButton.setStyle({
-            background: "orange"
-        });
-
+        this.highlight(current, false);
+        this.highlight(next, true);
+        return true;
     },
-    getNextInstruction: function() {
 
+    /** Marks a tape cell as under the head (orange) or not (blue). */
+    highlight: function(cell, selected) {
+        cell.amISelected = selected;
+        cell.setStyle({ background: selected ? "orange" : "blue" });
     }
 });
